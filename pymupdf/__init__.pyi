@@ -7,12 +7,17 @@ from typing import Any, Final, Literal, TypedDict, overload
 
 from .table import TableFinder
 
-PDF_ENCRYPT_NONE = 1
-PDF_REDACT_IMAGE_NONE = 0
-PDF_REDACT_IMAGE_PIXELS = 2
-PDF_REDACT_LINE_ART_IF_TOUCHED = 2
-PDF_REDACT_LINE_ART_NONE = 0
-PDF_REDACT_TEXT_REMOVE = 0
+PDF_ENCRYPT_NONE: Final = 1
+PDF_REDACT_IMAGE_NONE: Final = 0
+PDF_REDACT_IMAGE_REMOVE: Final = 1
+PDF_REDACT_IMAGE_PIXELS: Final = 2
+PDF_REDACT_IMAGE_REMOVE_UNLESS_INVISIBLE: Final = 3
+PDF_REDACT_LINE_ART_NONE: Final = 0
+PDF_REDACT_LINE_ART_REMOVE_IF_COVERED: Final = 1
+PDF_REDACT_LINE_ART_REMOVE_IF_TOUCHED: Final = 2
+PDF_REDACT_TEXT_REMOVE: Final = 0
+PDF_REDACT_TEXT_NONE: Final = 1
+PDF_REDACT_TEXT_REMOVE_INVISIBLE: Final = 2
 TEXT_FUZZY_VECTORS: int
 
 class Colorspace:
@@ -21,7 +26,17 @@ class Colorspace:
 
 csRGB: Colorspace
 
-class Quad: ...
+class Quad:
+    def __init__(
+        self,
+        *args: Any,
+        ul: PointLike | None = None,
+        ur: PointLike | None = None,
+        ll: PointLike | None = None,
+        lr: PointLike | None = None,
+    ) -> None: ...
+    @property
+    def rect(self) -> Rect: ...
 
 class Pixmap:
     ROTATE_90: Final = 1
@@ -77,7 +92,7 @@ class Pixmap:
     @property
     def h(self) -> int: ...
     @property
-    def irect(self) -> Rect: ...
+    def irect(self) -> tuple[int, int, int, int]: ...
     @property
     def colorspace(self) -> Colorspace | None: ...
     @property
@@ -141,12 +156,12 @@ class Matrix:
     @overload
     def __init__(self, sequence: Sequence[float]) -> None: ...
     def norm(self) -> float: ...
-    def prerotate(self, deg: float) -> None: ...
-    def prescale(self, sx: float, sy: float) -> None: ...
-    def preshear(self, sx: float, sy: float) -> None: ...
-    def pretranslate(self, tx: float, ty: float) -> None: ...
-    def concat(self, m1: Matrix, m2: Matrix) -> None: ...
-    def invert(self, m: Matrix | None = None) -> int: ...
+    def prerotate(self, theta: float) -> Matrix: ...
+    def prescale(self, sx: float, sy: float) -> Matrix: ...
+    def preshear(self, h: float, v: float) -> Matrix: ...
+    def pretranslate(self, tx: float, ty: float) -> Matrix: ...
+    def concat(self, one: Matrix, two: Matrix) -> Matrix: ...
+    def invert(self, src: Matrix | None = None) -> int: ...
     @property
     def a(self) -> float: ...
     @property
@@ -163,13 +178,14 @@ class Matrix:
     def is_rectilinear(self) -> bool: ...
     def __iter__(self) -> Iterator[float]: ...
 
-class IdentityMatrix(Matrix): ...
+class IdentityMatrix(Matrix):
+    def __init__(self) -> None: ...
 
 Identity: IdentityMatrix
 
 class Rect:
     @property
-    def irect(self) -> Rect: ...
+    def irect(self) -> IRect: ...
     @overload
     def __init__(self) -> None: ...
     @overload
@@ -186,14 +202,10 @@ class Rect:
     ) -> None: ...
     @overload
     def __init__(self, p1: Point, p2: Point) -> None: ...
-    def get_area(self) -> float: ...
-    def intersect(
-        self, other: IRect | Rect | tuple[float, float, float, float] | list[float]
-    ) -> Rect: ...
-    def intersects(self, other: Rect | tuple[float, float, float, float]) -> bool: ...
-    def include_rect(
-        self, rect: Rect | tuple[float, float, float, float] | list[float]
-    ) -> Rect: ...
+    def get_area(self, unit: str = "px") -> float: ...
+    def intersect(self, r: RectLike) -> Rect: ...
+    def intersects(self, x: RectLike) -> bool: ...
+    def include_rect(self, r: RectLike) -> Rect: ...
     def contains(self, x: IRect | Rect | Point | float) -> bool: ...
     def __iter__(self) -> Iterator[float]: ...
     def __truediv__(self, other: float | Matrix) -> Rect: ...
@@ -234,6 +246,7 @@ class Rect:
     def height(self) -> float: ...
     @property
     def is_empty(self) -> bool: ...
+    @property
     def is_valid(self) -> bool: ...
     def round(self) -> IRect: ...
 
@@ -254,15 +267,15 @@ class IRect:
     @overload
     def __init__(self, p1: Point, p2: Point) -> None: ...
     def get_area(self, unit: str = "px") -> float: ...
-    def intersect(self, ir: IRect) -> None: ...
+    def intersect(self, r: IRect | Rect) -> IRect: ...
     def contains(self, x: IRect | Rect | Point | int) -> bool: ...
-    def intersects(self, r: IRect | Rect) -> bool: ...
-    def torect(self, rect: IRect | Rect) -> Matrix: ...
-    def morph(self, fixpoint: Point, matrix: Matrix) -> Quad: ...
+    def intersects(self, x: RectLike) -> bool: ...
+    def torect(self, r: RectLike) -> Matrix: ...
+    def morph(self, p: PointLike, m: Matrix) -> Quad: ...
     def norm(self) -> float: ...
-    def normalize(self) -> None: ...
+    def normalize(self) -> IRect: ...
     def __add__(self, other: IRect) -> IRect: ...
-    def __ior__(self, other: IRect) -> IRect: ...
+    def __or__(self, other: IRect) -> IRect: ...
     @property
     def top_left(self) -> Point: ...
     @property
@@ -300,6 +313,7 @@ class IRect:
     @property
     def is_empty(self) -> bool: ...
     def __iter__(self) -> Iterator[int]: ...
+    @property
     def is_valid(self) -> bool: ...
 
 RectLike = (
@@ -325,6 +339,8 @@ ExtractImageDict = TypedDict(
         "xres": int,
         "yres": int,
         "image": bytes,
+        "bpc": int,
+        "size": int,
     },
 )
 
@@ -480,12 +496,12 @@ DrawingDict = DrawingPathDict | DrawingClipDict | DrawingGroupDict
 def open(
     filename: str | Path | BufferedReader | None = None,
     stream: bytes | BytesIO | None = None,
-    *,
     filetype: str | None = None,
     rect: Rect | None = None,
     width: float = 0,
     height: float = 0,
     fontsize: float = 11,
+    archive: Archive | None = None,
 ) -> Document: ...
 def paper_size(s: str) -> tuple[int, int]: ...
 def paper_rect(s: str) -> Rect: ...
@@ -506,7 +522,6 @@ class Document:
         self,
         filename: str | Path | BufferedReader | None = None,
         stream: bytes | BytesIO | None = None,
-        *,
         filetype: str | None = None,
         rect: Rect | None = None,
         width: float = 0,
@@ -519,12 +534,15 @@ class Document:
     def insert_pdf(
         self,
         docsrc: Document,
+        *,
         from_page: int = -1,
         to_page: int = -1,
         start_at: int = -1,
         rotate: int = -1,
         links: bool = True,
         annots: bool = True,
+        widgets: bool = True,
+        join_duplicates: bool = False,
         show_progress: int = 0,
         final: int = 1,
     ) -> None: ...
@@ -538,16 +556,22 @@ class Document:
         deflate: bool = False,
         deflate_images: bool = False,
         deflate_fonts: bool = False,
+        incremental: bool = False,
         ascii: bool = False,
         expand: int = 0,
         linear: bool = False,
-        pretty: bool = False,
         no_new_id: bool = False,
+        appearance: bool = False,
+        pretty: bool = False,
         encryption: int = PDF_ENCRYPT_NONE,
-        permissions: int = -1,
+        permissions: int = 4095,
         owner_pw: str | None = None,
         user_pw: str | None = None,
+        preserve_metadata: int = 1,
         use_objstms: int = 0,
+        compression_effort: int = 0,
+        raise_on_repair: bool = False,
+        reproducible: bool = False,
     ) -> bytes: ...
     def save(
         self,
@@ -582,7 +606,9 @@ class Document:
     def __getitem__(self, index: slice) -> list[Page]: ...
     @overload
     def __getitem__(self, index: tuple[int, int]) -> Page: ...
-    def convert_to_pdf(self, from_page=-1, to_page=-1, rotate=0) -> bytes: ...
+    def convert_to_pdf(
+        self, from_page: int = 0, to_page: int = -1, rotate: int = 0
+    ) -> bytes: ...
     def new_page(
         self, pno: int = -1, width: float = 595, height: float = 842
     ) -> Page: ...
@@ -594,37 +620,36 @@ class Document:
         traceback: types.TracebackType | None,
     ) -> None: ...
     def extract_image(self, xref: int) -> ExtractImageDict: ...
-    def load_page(self, page_id: int | tuple[int, int] | None = 0) -> Page: ...
+    def load_page(self, page_id: int | tuple[int, int]) -> Page: ...
     def reload_page(self, page: Page) -> Page: ...
     def select(self, pyliste: Sequence[int]) -> None: ...
     @property
     def needs_pass(self) -> bool: ...
+    is_encrypted: bool
     @property
-    def is_encrypted(self) -> bool: ...
-    @property
-    def name(self) -> bool: ...
+    def name(self) -> str | None: ...
     def write(
         self,
-        garbage=False,
-        clean=False,
-        deflate=False,
-        deflate_images=False,
-        deflate_fonts=False,
-        incremental=False,
-        ascii=False,
-        expand=False,
-        linear=False,
-        no_new_id=False,
-        appearance=False,
-        pretty=False,
-        encryption=1,
-        permissions=4095,
-        owner_pw=None,
-        user_pw=None,
-        preserve_metadata=1,
-        use_objstms=0,
-        compression_effort=0,
-        raise_on_repair=False,
+        garbage: int = 0,
+        clean: bool = False,
+        deflate: bool = False,
+        deflate_images: bool = False,
+        deflate_fonts: bool = False,
+        incremental: bool = False,
+        ascii: bool = False,
+        expand: int = 0,
+        linear: bool = False,
+        no_new_id: bool = False,
+        appearance: bool = False,
+        pretty: bool = False,
+        encryption: int = PDF_ENCRYPT_NONE,
+        permissions: int = 4095,
+        owner_pw: str | None = None,
+        user_pw: str | None = None,
+        preserve_metadata: int = 1,
+        use_objstms: int = 0,
+        compression_effort: int = 0,
+        raise_on_repair: bool = False,
         reproducible: bool = False,
     ) -> bytes: ...
     def xref_object(self, xref: int, compressed: int = 0, ascii: int = 0) -> str: ...
@@ -671,7 +696,6 @@ class Document:
         flags: int | None = None,
         textpage: TextPage | None = None,
         sort: bool = False,
-        delimiters: str | None = None,
     ) -> str: ...
     @overload
     def get_page_text(
@@ -682,7 +706,6 @@ class Document:
         flags: int | None = None,
         textpage: TextPage | None = None,
         sort: bool = False,
-        delimiters: str | None = None,
     ) -> str: ...
     @overload
     def get_page_text(
@@ -693,7 +716,6 @@ class Document:
         flags: int | None = None,
         textpage: TextPage | None = None,
         sort: bool = False,
-        delimiters: str | None = None,
     ) -> TextPageDict: ...
     @overload
     def get_page_text(
@@ -704,7 +726,6 @@ class Document:
         flags: int | None = None,
         textpage: TextPage | None = None,
         sort: bool = False,
-        delimiters: str | None = None,
     ) -> TextPageRawDict: ...
     @overload
     def get_page_text(
@@ -715,7 +736,6 @@ class Document:
         flags: int | None = None,
         textpage: TextPage | None = None,
         sort: bool = False,
-        delimiters: str | None = None,
     ) -> list[TextWord]: ...
     @overload
     def get_page_text(
@@ -726,7 +746,6 @@ class Document:
         flags: int | None = None,
         textpage: TextPage | None = None,
         sort: bool = False,
-        delimiters: str | None = None,
     ) -> list[TextBlock]: ...
     @overload
     def get_page_text(
@@ -737,7 +756,6 @@ class Document:
         flags: int | None = None,
         textpage: TextPage | None = None,
         sort: bool = False,
-        delimiters: str | None = None,
     ) -> str | TextPageDict | TextPageRawDict | list[TextWord] | list[TextBlock]: ...
     def get_toc(self, simple: bool = True) -> list: ...
     def has_annots(self) -> bool: ...
@@ -821,10 +839,17 @@ class TextPage:
     def extractIMGINFO(self, hashes: int = 0) -> list[dict[str, Any]]: ...
     def poolsize(self) -> int: ...
     @overload
-    def search(self, needle: str, quads: Literal[False] = False) -> list[Rect]: ...
+    def search(
+        self, needle: str, hit_max: int = 0, quads: Literal[True, 1] = 1
+    ) -> list[Quad]: ...
     @overload
-    def search(self, needle: str, quads: Literal[True]) -> list[Quad]: ...
-    def search(self, needle: str, quads: bool = False) -> list[Rect | Quad]: ...
+    def search(
+        self, needle: str, hit_max: int = 0, *, quads: Literal[False, 0]
+    ) -> list[Rect]: ...
+    @overload
+    def search(
+        self, needle: str, hit_max: int, quads: Literal[False, 0]
+    ) -> list[Rect]: ...
     @property
     def rect(self) -> Rect: ...
 
@@ -833,11 +858,11 @@ class Page:
         self,
         *,
         matrix: Matrix = Identity,
-        dpi=None,
-        colorspace=csRGB,
-        clip=None,
-        alpha=False,
-        annots=True,
+        dpi: int | None = None,
+        colorspace: Colorspace | None = None,
+        clip: RectLike | None = None,
+        alpha: bool = False,
+        annots: bool = True,
     ) -> Pixmap: ...
     def set_rotation(self, rotation: int) -> None: ...
     def get_textpage(
@@ -970,31 +995,32 @@ class Page:
     @overload
     def get_image_bbox(
         self,
-        item: tuple[int, int, int, int, int, str, str, str, str, int],
-        transform: Literal[False] = False,
+        name: str | tuple[int, int, int, int, int, str, str, str, str, int],
+        transform: Literal[False, 0] = 0,
     ) -> Rect: ...
     @overload
     def get_image_bbox(
         self,
-        item: tuple[int, int, int, int, int, str, str, str, str, int],
-        transform: Literal[True],
+        name: str | tuple[int, int, int, int, int, str, str, str, str, int],
+        transform: Literal[True, 1],
     ) -> tuple[Rect, Matrix]: ...
     def replace_image(
         self,
         xref: int,
+        *,
         filename: str | None = None,
         pixmap: Pixmap | None = None,
         stream: bytes | None = None,
     ) -> None: ...
     def add_redact_annot(
         self,
-        quad: Quad | Rect,
+        quad: Quad | RectLike,
         text: str | None = None,
         fontname: str | None = None,
         fontsize: float = 11,
         align: Literal[0, 1, 2] = 0,  # 0: left, 1: center, 2: right
-        fill: tuple[float, float, float] | None | Literal[False] = (1, 1, 1),
-        text_color: tuple[float, float, float] = (0, 0, 0),
+        fill: tuple[float, ...] | None | Literal[False] = None,
+        text_color: tuple[float, ...] | None = None,
         cross_out: bool = True,
     ) -> Annot: ...
     def clean_contents(self, sanitize: bool = True) -> None: ...
@@ -1005,7 +1031,6 @@ class Page:
     ) -> list[DrawingPathDict]: ...
     @overload
     def get_drawings(self, extended: Literal[True]) -> list[DrawingDict]: ...
-    def get_drawings(self, extended: bool = False) -> list[DrawingDict]: ...
     def insert_image(
         self,
         rect: Rect,
@@ -1026,236 +1051,237 @@ class Page:
     def apply_redactions(
         self,
         images: int = PDF_REDACT_IMAGE_PIXELS,
-        graphics: int = PDF_REDACT_LINE_ART_IF_TOUCHED,
+        graphics: int = PDF_REDACT_LINE_ART_REMOVE_IF_COVERED,
         text: int = PDF_REDACT_TEXT_REMOVE,
     ) -> bool: ...
     def draw_line(
         self,
-        p1: Point,
-        p2: Point,
-        color: tuple[float, ...] = (0,),
-        width: float = 1,
+        p1: PointLike,
+        p2: PointLike,
+        color: tuple[float, ...] | None = (0,),
         dashes: str | None = None,
+        width: float = 1,
         lineCap: int = 0,
         lineJoin: int = 0,
         overlay: bool = True,
-        morph: tuple[Point, Matrix] | None = None,
+        morph: tuple[PointLike, Matrix] | None = None,
         stroke_opacity: float = 1,
         fill_opacity: float = 1,
         oc: int = 0,
-    ) -> None: ...
+    ) -> Point: ...
     def draw_zigzag(
         self,
-        p1: Point,
-        p2: Point,
+        p1: PointLike,
+        p2: PointLike,
         breadth: float = 2,
-        color: tuple[float, ...] = (0,),
-        width: float = 1,
+        color: tuple[float, ...] | None = (0,),
         dashes: str | None = None,
+        width: float = 1,
         lineCap: int = 0,
         lineJoin: int = 0,
         overlay: bool = True,
-        morph: tuple[Point, Matrix] | None = None,
+        morph: tuple[PointLike, Matrix] | None = None,
         stroke_opacity: float = 1,
         fill_opacity: float = 1,
         oc: int = 0,
-    ) -> None: ...
+    ) -> Point: ...
     def draw_squiggle(
         self,
-        p1: Point,
-        p2: Point,
+        p1: PointLike,
+        p2: PointLike,
         breadth: float = 2,
-        color: tuple[float, ...] = (0,),
-        width: float = 1,
+        color: tuple[float, ...] | None = (0,),
         dashes: str | None = None,
+        width: float = 1,
         lineCap: int = 0,
         lineJoin: int = 0,
         overlay: bool = True,
-        morph: tuple[Point, Matrix] | None = None,
+        morph: tuple[PointLike, Matrix] | None = None,
         stroke_opacity: float = 1,
         fill_opacity: float = 1,
         oc: int = 0,
-    ) -> None: ...
+    ) -> Point: ...
     def draw_circle(
         self,
-        center: Point,
+        center: PointLike,
         radius: float,
-        color: tuple[float, ...] = (0,),
+        color: tuple[float, ...] | None = (0,),
         fill: tuple[float, ...] | None = None,
-        width: float = 1,
+        morph: tuple[PointLike, Matrix] | None = None,
         dashes: str | None = None,
+        width: float = 1,
         lineCap: int = 0,
         lineJoin: int = 0,
         overlay: bool = True,
-        morph: tuple[Point, Matrix] | None = None,
         stroke_opacity: float = 1,
         fill_opacity: float = 1,
         oc: int = 0,
-    ) -> None: ...
+    ) -> Point: ...
     def draw_oval(
         self,
-        quad: Rect | Quad,
-        color: tuple[float, ...] = (0,),
+        rect: RectLike | Quad,
+        color: tuple[float, ...] | None = (0,),
         fill: tuple[float, ...] | None = None,
-        width: float = 1,
         dashes: str | None = None,
+        morph: tuple[PointLike, Matrix] | None = None,
+        width: float = 1,
         lineCap: int = 0,
         lineJoin: int = 0,
         overlay: bool = True,
-        morph: tuple[Point, Matrix] | None = None,
         stroke_opacity: float = 1,
         fill_opacity: float = 1,
         oc: int = 0,
-    ) -> None: ...
+    ) -> Point: ...
     def draw_sector(
         self,
-        center: Point,
-        point: Point,
-        angle: float,
-        color: tuple[float, ...] = (0,),
+        center: PointLike,
+        point: PointLike,
+        beta: float,
+        color: tuple[float, ...] | None = (0,),
         fill: tuple[float, ...] | None = None,
-        width: float = 1,
         dashes: str | None = None,
+        fullSector: bool = True,
+        morph: tuple[PointLike, Matrix] | None = None,
+        width: float = 1,
+        closePath: bool = False,
         lineCap: int = 0,
         lineJoin: int = 0,
-        fullSector: bool = True,
         overlay: bool = True,
-        closePath: bool = False,
-        morph: tuple[Point, Matrix] | None = None,
         stroke_opacity: float = 1,
         fill_opacity: float = 1,
         oc: int = 0,
-    ) -> None: ...
+    ) -> Point: ...
     def draw_polyline(
         self,
-        points: list[Point],
-        color: tuple[float, ...] = (0,),
+        points: Sequence[PointLike],
+        color: tuple[float, ...] | None = (0,),
         fill: tuple[float, ...] | None = None,
-        width: float = 1,
         dashes: str | None = None,
+        width: float = 1,
+        morph: tuple[PointLike, Matrix] | None = None,
         lineCap: int = 0,
         lineJoin: int = 0,
         overlay: bool = True,
         closePath: bool = False,
-        morph: tuple[Point, Matrix] | None = None,
         stroke_opacity: float = 1,
         fill_opacity: float = 1,
         oc: int = 0,
-    ) -> None: ...
+    ) -> Point: ...
     def draw_bezier(
         self,
-        p1: Point,
-        p2: Point,
-        p3: Point,
-        p4: Point,
-        color: tuple[float, ...] = (0,),
+        p1: PointLike,
+        p2: PointLike,
+        p3: PointLike,
+        p4: PointLike,
+        color: tuple[float, ...] | None = (0,),
         fill: tuple[float, ...] | None = None,
-        width: float = 1,
         dashes: str | None = None,
+        width: float = 1,
+        morph: tuple[PointLike, Matrix] | None = None,
+        closePath: bool = False,
         lineCap: int = 0,
         lineJoin: int = 0,
         overlay: bool = True,
-        closePath: bool = False,
-        morph: tuple[Point, Matrix] | None = None,
         stroke_opacity: float = 1,
         fill_opacity: float = 1,
         oc: int = 0,
-    ) -> None: ...
+    ) -> Point: ...
     def draw_curve(
         self,
-        p1: Point,
-        p2: Point,
-        p3: Point,
-        color: tuple[float, ...] = (0,),
+        p1: PointLike,
+        p2: PointLike,
+        p3: PointLike,
+        color: tuple[float, ...] | None = (0,),
         fill: tuple[float, ...] | None = None,
-        width: float = 1,
         dashes: str | None = None,
+        width: float = 1,
+        morph: tuple[PointLike, Matrix] | None = None,
+        closePath: bool = False,
         lineCap: int = 0,
         lineJoin: int = 0,
         overlay: bool = True,
-        closePath: bool = False,
-        morph: tuple[Point, Matrix] | None = None,
         stroke_opacity: float = 1,
         fill_opacity: float = 1,
         oc: int = 0,
-    ) -> None: ...
+    ) -> Point: ...
     def draw_rect(
         self,
-        rect: Rect,
-        color: tuple[float, ...] = (0,),
+        rect: RectLike,
+        color: tuple[float, ...] | None = (0,),
         fill: tuple[float, ...] | None = None,
-        width: float = 1,
         dashes: str | None = None,
+        width: float = 1,
         lineCap: int = 0,
         lineJoin: int = 0,
+        morph: tuple[PointLike, Matrix] | None = None,
         overlay: bool = True,
-        morph: tuple[Point, Matrix] | None = None,
         stroke_opacity: float = 1,
         fill_opacity: float = 1,
-        radius: float | tuple[float, float] | None = None,
         oc: int = 0,
-    ) -> None: ...
+        radius: float | tuple[float, float] | None = None,
+    ) -> Point: ...
     def draw_quad(
         self,
         quad: Quad,
-        color: tuple[float, ...] = (0,),
+        color: tuple[float, ...] | None = (0,),
         fill: tuple[float, ...] | None = None,
-        width: float = 1,
         dashes: str | None = None,
+        width: float = 1,
         lineCap: int = 0,
         lineJoin: int = 0,
+        morph: tuple[PointLike, Matrix] | None = None,
         overlay: bool = True,
-        morph: tuple[Point, Matrix] | None = None,
         stroke_opacity: float = 1,
         fill_opacity: float = 1,
         oc: int = 0,
-    ) -> None: ...
+    ) -> Point: ...
     def insert_text(
         self,
-        point: Point | tuple[float, float] | list[float],
-        text: str,
+        point: PointLike,
+        text: str | Sequence[str],
         *,
         fontsize: float = 11,
+        lineheight: float | None = None,
         fontname: str = "helv",
         fontfile: str | None = None,
-        idx: int = 0,
+        set_simple: int = 0,
+        encoding: int = 0,
         color: tuple[float, ...] | None = None,
         fill: tuple[float, ...] | None = None,
-        render_mode: int = 0,
-        miter_limit: float = 1,
         border_width: float = 0.05,
-        encoding: int = 0,
+        miter_limit: float = 1,
+        render_mode: int = 0,
         rotate: int = 0,
-        morph: tuple[Point, Matrix] | None = None,
+        morph: tuple[PointLike, Matrix] | None = None,
+        overlay: bool = True,
         stroke_opacity: float = 1,
         fill_opacity: float = 1,
-        overlay: bool = True,
         oc: int = 0,
     ) -> int: ...
     def insert_textbox(
         self,
-        rect: Rect,
-        buffer: str,
+        rect: RectLike,
+        buffer: str | Sequence[str],
         *,
-        fontsize: float = 11,
-        fontname: str = "helv",
-        fontfile: str | None = None,
-        idx: int = 0,
-        color: tuple[float, ...] | None = None,
-        fill: tuple[float, ...] | None = None,
-        render_mode: int = 0,
-        miter_limit: float = 1,
-        border_width: float = 1,
-        encoding: int = 0,
-        expandtabs: int = 8,
         align: int = 0,
-        charwidths: Any = None,
-        rotate: int = 0,
-        morph: tuple[Point, Matrix] | None = None,
-        stroke_opacity: float = 1,
+        border_width: float = 0.05,
+        color: tuple[float, ...] | None = None,
+        encoding: int = 0,
+        expandtabs: int = 1,
         fill_opacity: float = 1,
+        fill: tuple[float, ...] | None = None,
+        fontfile: str | None = None,
+        fontname: str = "helv",
+        fontsize: float = 11,
+        lineheight: float | None = None,
+        miter_limit: float = 1,
+        morph: tuple[PointLike, Matrix] | None = None,
         oc: int = 0,
         overlay: bool = True,
+        render_mode: int = 0,
+        rotate: int = 0,
+        set_simple: int = 0,
+        stroke_opacity: float = 1,
     ) -> float: ...
     def show_pdf_page(
         self,

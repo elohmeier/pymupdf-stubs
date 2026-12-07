@@ -96,7 +96,7 @@ def test_new():
     assert_type(page.get_drawings(extended=True), list[pymupdf.DrawingDict])
     assert_type(page_by_chapter, pymupdf.Page)
     assert_type(page_slice, list[pymupdf.Page])
-    assert_type(doc.load_page(), pymupdf.Page)
+    assert_type(doc.load_page(0), pymupdf.Page)
     assert_type(doc.load_page((0, 0)), pymupdf.Page)
 
     fdr = page.find_tables()
@@ -242,3 +242,51 @@ def test_new():
 
     # 2.0: repair_flat_rbgs
     assert_type(page.repair_flat_rbgs(), None)
+
+
+def test_upstream_alignment() -> None:
+    import pymupdf
+    from pymupdf.table import TableRow
+
+    doc = pymupdf.open(None, b"%PDF-1.7", "pdf")
+    page = doc[0]
+
+    # draw_* follow the runtime parameter order and return the last point
+    assert_type(page.draw_line((0, 0), (1, 1), (1, 0, 0), "[3] 0", 2), pymupdf.Point)
+    assert_type(
+        page.draw_rect((0, 0, 1, 1), (0,), None, None, 1, radius=0.1), pymupdf.Point
+    )
+    page.draw_circle((5, 5), 2, (0,), None, None)
+    page.draw_sector((0, 0), (1, 1), 90, fullSector=False)
+    page.draw_polyline([(0, 0), (1, 1)], closePath=True)
+
+    assert_type(page.insert_text((0, 0), ["a", "b"], lineheight=1.2, set_simple=1), int)
+    assert_type(page.insert_textbox((0, 0, 9, 9), "a", lineheight=1.2), float)
+
+    textpage = page.get_textpage()
+    assert_type(textpage.search("a"), list[pymupdf.Quad])
+    assert_type(textpage.search("a", quads=False), list[pymupdf.Rect])
+    assert_type(textpage.search("a", 0, 0), list[pymupdf.Rect])
+
+    rect = pymupdf.Rect(0, 0, 1, 1)
+    assert_type(rect.irect, pymupdf.IRect)
+    assert_type(rect.is_valid, bool)
+    assert_type(rect.intersect(r=(0, 0, 1, 1)), pymupdf.Rect)
+    assert_type(pymupdf.IRect(0, 0, 1, 1) | pymupdf.IRect(1, 1, 2, 2), pymupdf.IRect)
+    assert_type(pymupdf.Matrix(1, 1).prerotate(90).prescale(2, 2), pymupdf.Matrix)
+    assert_type(page.get_pixmap().irect, tuple[int, int, int, int])
+    assert_type(pymupdf.IRect(0, 0, 1, 1).quad.rect, pymupdf.Rect)
+
+    assert_type(doc.name, str | None)
+    assert_type(doc.tobytes(garbage=3, deflate=True), bytes)
+    doc.insert_pdf(pymupdf.open(), from_page=0, widgets=False, join_duplicates=True)
+    page.apply_redactions(graphics=pymupdf.PDF_REDACT_LINE_ART_REMOVE_IF_TOUCHED)
+    page.add_redact_annot(rect, fill=False, text_color=None)
+
+    table = page.find_tables()[0]
+    assert_type(table, pymupdf.table.Table)
+    assert_type(table.to_markdown(clean=True), str)
+    assert_type(table.row_count, int)
+    assert_type(table.page, pymupdf.Page)
+    row: TableRow = table.rows[0]
+    assert_type(row.cells, list[tuple[float, float, float, float] | None])
