@@ -1,13 +1,13 @@
 [project]
 name = "pymupdf-stubs"
-version = "2.2-2"
+version = "2.3"
 description = "Type stubs for PyMuPDF (fitz), automatically generated"
 readme = "README.md"
 license = { text = "Apache-2.0" }
 authors = [{ name = "Enno Richter", email = "enno@nerdworks.de" }]
 requires-python = ">=3.12"
 dependencies = [
-    "pymupdf>=1.27.0,<2.3.0",
+    "pymupdf>=1.27.0,<2.4.0",
 ]
 
 classifiers = [
