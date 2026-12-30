@@ -35,6 +35,14 @@ This repository validates stubs with:
 uv run ty check
 ```
 
+To compare the stubs with the installed PyMuPDF, run [stubtest](https://mypy.readthedocs.io/en/stable/stubtest.html):
+
+```bash
+uv run --with mypy stubtest pymupdf --ignore-missing-stub --allowlist tests/stubtest-allowlist.txt
+```
+
+This check finds a constant whose value differs from the runtime, which `ty` cannot do. It does not report a runtime name that the stubs omit.
+
 ## Compatibility Notes
 
 - `fitz` is supported as a compatibility re-export of `pymupdf`.
