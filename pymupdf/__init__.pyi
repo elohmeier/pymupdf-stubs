@@ -7,7 +7,15 @@ from typing import Any, Final, Literal, TypedDict, overload
 
 from .table import TableFinder
 
+# These constants come from https://pymupdf.readthedocs.io/en/latest/vars.html, except
+# PDF_REDACT_*, which that page does not list.
+PDF_ENCRYPT_KEEP: Final = 0
 PDF_ENCRYPT_NONE: Final = 1
+PDF_ENCRYPT_RC4_40: Final = 2
+PDF_ENCRYPT_RC4_128: Final = 3
+PDF_ENCRYPT_AES_128: Final = 4
+PDF_ENCRYPT_AES_256: Final = 5
+PDF_ENCRYPT_UNKNOWN: Final = 6
 PDF_REDACT_IMAGE_NONE: Final = 0
 PDF_REDACT_IMAGE_REMOVE: Final = 1
 PDF_REDACT_IMAGE_PIXELS: Final = 2
@@ -18,13 +26,202 @@ PDF_REDACT_LINE_ART_REMOVE_IF_TOUCHED: Final = 2
 PDF_REDACT_TEXT_REMOVE: Final = 0
 PDF_REDACT_TEXT_NONE: Final = 1
 PDF_REDACT_TEXT_REMOVE_INVISIBLE: Final = 2
+TEXT_ALIGN_LEFT: Final = 0
+TEXT_ALIGN_CENTER: Final = 1
+TEXT_ALIGN_RIGHT: Final = 2
+TEXT_ALIGN_JUSTIFY: Final = 3
+TEXT_FONT_SUPERSCRIPT: Final = 1
+TEXT_FONT_ITALIC: Final = 2
+TEXT_FONT_SERIFED: Final = 4
+TEXT_FONT_MONOSPACED: Final = 8
+TEXT_FONT_BOLD: Final = 16
+TEXT_PRESERVE_LIGATURES: Final = 1
+TEXT_PRESERVE_WHITESPACE: Final = 2
+TEXT_PRESERVE_IMAGES: Final = 4
+TEXT_INHIBIT_SPACES: Final = 8
+TEXT_DEHYPHENATE: Final = 16
+TEXT_PRESERVE_SPANS: Final = 32
+TEXT_CLIP: Final = 64
+TEXT_MEDIABOX_CLIP: Final = 64
+TEXT_USE_CID_FOR_UNKNOWN_UNICODE: Final = 128
+TEXT_COLLECT_STRUCTURE: Final = 256
+TEXT_ACCURATE_BBOXES: Final = 512
+TEXT_COLLECT_VECTORS: Final = 1024
+TEXT_IGNORE_ACTUALTEXT: Final = 2048
+TEXT_SEGMENT: Final = 4096
+TEXT_COLLECT_STYLES: Final = 32768
+TEXT_LAZY_VECTORS: Final = 1048576
+# PyMuPDF 1.27.1 does not have this flag. If the minimum version becomes 1.27.2,
+# change the type to `Final = 2097152`, like the other flags.
 TEXT_FUZZY_VECTORS: int
+TEXTFLAGS_TEXT: Final = 195
+TEXTFLAGS_WORDS: Final = 195
+TEXTFLAGS_BLOCKS: Final = 195
+TEXTFLAGS_DICT: Final = 199
+TEXTFLAGS_RAWDICT: Final = 199
+TEXTFLAGS_HTML: Final = 199
+TEXTFLAGS_XHTML: Final = 199
+TEXTFLAGS_XML: Final = 195
+TEXTFLAGS_SEARCH: Final = 210
+CS_RGB: Final = 1
+CS_GRAY: Final = 2
+CS_CMYK: Final = 3
+PDF_PERM_PRINT: Final = 4
+PDF_PERM_MODIFY: Final = 8
+PDF_PERM_COPY: Final = 16
+PDF_PERM_ANNOTATE: Final = 32
+PDF_PERM_FORM: Final = 256
+PDF_PERM_ACCESSIBILITY: Final = 512
+PDF_PERM_ASSEMBLE: Final = 1024
+PDF_PERM_PRINT_HQ: Final = 2048
+PDF_OC_ON: Final = 0
+PDF_OC_TOGGLE: Final = 1
+PDF_OC_OFF: Final = 2
+LINK_NONE: Final = 0
+LINK_GOTO: Final = 1
+LINK_URI: Final = 2
+LINK_LAUNCH: Final = 3
+LINK_NAMED: Final = 4
+LINK_GOTOR: Final = 5
+LINK_FLAG_L_VALID: Final = 1
+LINK_FLAG_T_VALID: Final = 2
+LINK_FLAG_R_VALID: Final = 4
+LINK_FLAG_B_VALID: Final = 8
+LINK_FLAG_FIT_H: Final = 16
+LINK_FLAG_FIT_V: Final = 32
+LINK_FLAG_R_IS_ZOOM: Final = 64
+PDF_ANNOT_TEXT: Final = 0
+PDF_ANNOT_LINK: Final = 1
+PDF_ANNOT_FREE_TEXT: Final = 2
+PDF_ANNOT_LINE: Final = 3
+PDF_ANNOT_SQUARE: Final = 4
+PDF_ANNOT_CIRCLE: Final = 5
+PDF_ANNOT_POLYGON: Final = 6
+PDF_ANNOT_POLY_LINE: Final = 7
+PDF_ANNOT_HIGHLIGHT: Final = 8
+PDF_ANNOT_UNDERLINE: Final = 9
+PDF_ANNOT_SQUIGGLY: Final = 10
+PDF_ANNOT_STRIKE_OUT: Final = 11
+PDF_ANNOT_REDACT: Final = 12
+PDF_ANNOT_STAMP: Final = 13
+PDF_ANNOT_CARET: Final = 14
+PDF_ANNOT_INK: Final = 15
+PDF_ANNOT_POPUP: Final = 16
+PDF_ANNOT_FILE_ATTACHMENT: Final = 17
+PDF_ANNOT_SOUND: Final = 18
+PDF_ANNOT_MOVIE: Final = 19
+PDF_ANNOT_RICH_MEDIA: Final = 20
+PDF_ANNOT_WIDGET: Final = 21
+PDF_ANNOT_SCREEN: Final = 22
+PDF_ANNOT_PRINTER_MARK: Final = 23
+PDF_ANNOT_TRAP_NET: Final = 24
+PDF_ANNOT_WATERMARK: Final = 25
+PDF_ANNOT_3D: Final = 26
+PDF_ANNOT_PROJECTION: Final = 27
+PDF_ANNOT_UNKNOWN: Final = -1
+PDF_ANNOT_IS_INVISIBLE: Final = 1
+PDF_ANNOT_IS_HIDDEN: Final = 2
+PDF_ANNOT_IS_PRINT: Final = 4
+PDF_ANNOT_IS_NO_ZOOM: Final = 8
+PDF_ANNOT_IS_NO_ROTATE: Final = 16
+PDF_ANNOT_IS_NO_VIEW: Final = 32
+PDF_ANNOT_IS_READ_ONLY: Final = 64
+PDF_ANNOT_IS_LOCKED: Final = 128
+PDF_ANNOT_IS_TOGGLE_NO_VIEW: Final = 256
+PDF_ANNOT_IS_LOCKED_CONTENTS: Final = 512
+PDF_ANNOT_LE_NONE: Final = 0
+PDF_ANNOT_LE_SQUARE: Final = 1
+PDF_ANNOT_LE_CIRCLE: Final = 2
+PDF_ANNOT_LE_DIAMOND: Final = 3
+PDF_ANNOT_LE_OPEN_ARROW: Final = 4
+PDF_ANNOT_LE_CLOSED_ARROW: Final = 5
+PDF_ANNOT_LE_BUTT: Final = 6
+PDF_ANNOT_LE_R_OPEN_ARROW: Final = 7
+PDF_ANNOT_LE_R_CLOSED_ARROW: Final = 8
+PDF_ANNOT_LE_SLASH: Final = 9
+PDF_WIDGET_TYPE_UNKNOWN: Final = 0
+PDF_WIDGET_TYPE_BUTTON: Final = 1
+PDF_WIDGET_TYPE_CHECKBOX: Final = 2
+PDF_WIDGET_TYPE_COMBOBOX: Final = 3
+PDF_WIDGET_TYPE_LISTBOX: Final = 4
+PDF_WIDGET_TYPE_RADIOBUTTON: Final = 5
+PDF_WIDGET_TYPE_SIGNATURE: Final = 6
+PDF_WIDGET_TYPE_TEXT: Final = 7
+PDF_WIDGET_TX_FORMAT_NONE: Final = 0
+PDF_WIDGET_TX_FORMAT_NUMBER: Final = 1
+PDF_WIDGET_TX_FORMAT_SPECIAL: Final = 2
+PDF_WIDGET_TX_FORMAT_DATE: Final = 3
+PDF_WIDGET_TX_FORMAT_TIME: Final = 4
+PDF_FIELD_IS_READ_ONLY: Final = 1
+PDF_FIELD_IS_REQUIRED: Final = 2
+PDF_FIELD_IS_NO_EXPORT: Final = 4
+PDF_TX_FIELD_IS_MULTILINE: Final = 4096
+PDF_TX_FIELD_IS_PASSWORD: Final = 8192
+PDF_TX_FIELD_IS_FILE_SELECT: Final = 1048576
+PDF_TX_FIELD_IS_DO_NOT_SPELL_CHECK: Final = 4194304
+PDF_TX_FIELD_IS_DO_NOT_SCROLL: Final = 8388608
+PDF_TX_FIELD_IS_COMB: Final = 16777216
+PDF_TX_FIELD_IS_RICH_TEXT: Final = 33554432
+PDF_BTN_FIELD_IS_NO_TOGGLE_TO_OFF: Final = 16384
+PDF_BTN_FIELD_IS_RADIO: Final = 32768
+PDF_BTN_FIELD_IS_PUSHBUTTON: Final = 65536
+PDF_BTN_FIELD_IS_RADIOS_IN_UNISON: Final = 33554432
+PDF_CH_FIELD_IS_COMBO: Final = 131072
+PDF_CH_FIELD_IS_EDIT: Final = 262144
+PDF_CH_FIELD_IS_SORT: Final = 524288
+PDF_CH_FIELD_IS_MULTI_SELECT: Final = 2097152
+PDF_CH_FIELD_IS_DO_NOT_SPELL_CHECK: Final = 4194304
+# The docs page gives 1 << 26, but the runtime value is 1 << 25.
+PDF_CH_FIELD_IS_COMMIT_ON_SEL_CHANGE: Final = 33554432
+PDF_BM_Color: Final = "Color"
+PDF_BM_ColorBurn: Final = "ColorBurn"
+PDF_BM_ColorDodge: Final = "ColorDodge"
+PDF_BM_Darken: Final = "Darken"
+PDF_BM_Difference: Final = "Difference"
+PDF_BM_Exclusion: Final = "Exclusion"
+PDF_BM_HardLight: Final = "HardLight"
+PDF_BM_Hue: Final = "Hue"
+PDF_BM_Lighten: Final = "Lighten"
+PDF_BM_Luminosity: Final = "Luminosity"
+PDF_BM_Multiply: Final = "Multiply"
+PDF_BM_Normal: Final = "Normal"
+PDF_BM_Overlay: Final = "Overlay"
+PDF_BM_Saturation: Final = "Saturation"
+PDF_BM_Screen: Final = "Screen"
+PDF_BM_SoftLight: Final = "Softlight"
+STAMP_Approved: Final = 0
+STAMP_AsIs: Final = 1
+STAMP_Confidential: Final = 2
+STAMP_Departmental: Final = 3
+STAMP_Experimental: Final = 4
+STAMP_Expired: Final = 5
+STAMP_Final: Final = 6
+STAMP_ForComment: Final = 7
+STAMP_ForPublicRelease: Final = 8
+STAMP_NotApproved: Final = 9
+STAMP_NotForPublicRelease: Final = 10
+STAMP_Sold: Final = 11
+STAMP_TopSecret: Final = 12
+STAMP_Draft: Final = 13
+mupdf_version: str
+mupdf_version_tuple: tuple[int, ...]
+pymupdf_version: str
+pymupdf_version_tuple: tuple[int, ...]
+pymupdf_date: None
+version: tuple[str, str, None]
+VersionBind: str
+VersionFitz: str
+VersionDate: None
 
 class Colorspace:
     @property
     def n(self) -> int: ...
 
 csRGB: Colorspace
+csGRAY: Colorspace
+csCMYK: Colorspace
+# The docs page calls this Base14_Fonts, but that name does not exist at run time.
+Base14_fontnames: tuple[str, ...]
 
 class Quad:
     def __init__(

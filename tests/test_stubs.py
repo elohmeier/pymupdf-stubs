@@ -290,3 +290,41 @@ def test_upstream_alignment() -> None:
     assert_type(table.page, pymupdf.Page)
     row: TableRow = table.rows[0]
     assert_type(row.cells, list[tuple[float, float, float, float] | None])
+
+
+def test_documented_constants() -> None:
+    from typing import Literal
+
+    import pymupdf
+
+    # One constant from each group of the PyMuPDF "Constants and Enumerations" page
+    assert_type(pymupdf.CS_RGB, Literal[1])
+    assert_type(pymupdf.PDF_PERM_PRINT, Literal[4])
+    assert_type(pymupdf.PDF_OC_TOGGLE, Literal[1])
+    assert_type(pymupdf.PDF_ENCRYPT_AES_256, Literal[5])
+    assert_type(pymupdf.TEXT_ALIGN_JUSTIFY, Literal[3])
+    assert_type(pymupdf.TEXT_FONT_BOLD, Literal[16])
+    assert_type(pymupdf.TEXT_DEHYPHENATE, Literal[16])
+    assert_type(pymupdf.TEXTFLAGS_TEXT, Literal[195])
+    assert_type(pymupdf.LINK_URI, Literal[2])
+    assert_type(pymupdf.LINK_FLAG_R_IS_ZOOM, Literal[64])
+    assert_type(pymupdf.PDF_ANNOT_UNKNOWN, Literal[-1])
+    assert_type(pymupdf.PDF_ANNOT_IS_LOCKED, Literal[128])
+    assert_type(pymupdf.PDF_ANNOT_LE_SLASH, Literal[9])
+    assert_type(pymupdf.PDF_WIDGET_TYPE_TEXT, Literal[7])
+    assert_type(pymupdf.PDF_WIDGET_TX_FORMAT_DATE, Literal[3])
+    assert_type(pymupdf.PDF_FIELD_IS_REQUIRED, Literal[2])
+    assert_type(pymupdf.PDF_TX_FIELD_IS_MULTILINE, Literal[4096])
+    assert_type(pymupdf.PDF_BTN_FIELD_IS_RADIO, Literal[32768])
+    assert_type(pymupdf.PDF_CH_FIELD_IS_COMBO, Literal[131072])
+    assert_type(pymupdf.PDF_BM_Multiply, Literal["Multiply"])
+    assert_type(pymupdf.STAMP_Draft, Literal[13])
+
+    assert_type(pymupdf.csGRAY, pymupdf.Colorspace)
+    assert_type(pymupdf.csCMYK, pymupdf.Colorspace)
+    assert_type(pymupdf.Base14_fontnames, tuple[str, ...])
+
+    # The version values change with each release, so they have no literal type
+    assert_type(pymupdf.pymupdf_version, str)
+    assert_type(pymupdf.pymupdf_version_tuple, tuple[int, ...])
+    assert_type(pymupdf.version, tuple[str, str, None])
