@@ -213,7 +213,7 @@ wheels = [
 
 [[package]]
 name = "pymupdf-stubs"
-version = "2.3"
+version = "2.3.post1"
 source = { editable = "." }
 dependencies = [
     { name = "pymupdf" },
